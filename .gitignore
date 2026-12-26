@@ -1,0 +1,8 @@
+node_modules/
+sontix-website-claude/node_modules/
+dist/
+sontix-website-claude/dist/
+.DS_Store
+*.log
+.env
+.env.*
