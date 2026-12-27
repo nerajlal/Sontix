@@ -5,6 +5,8 @@
   "outputDirectory": "dist",
   "rewrites": [
     { "source": "/claude", "destination": "/claude/index.html" },
-    { "source": "/claude/", "destination": "/claude/index.html" }
+    { "source": "/claude/", "destination": "/claude/index.html" },
+    { "source": "/alt", "destination": "/alt/index.html" },
+    { "source": "/alt/", "destination": "/alt/index.html" }
   ]
 }

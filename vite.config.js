@@ -1,25 +1,27 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
-function claudeRoutePlugin() {
-  const rewriteClaude = (req, _res, next) => {
+function subSiteRoutesPlugin() {
+  const rewriteSubSites = (req, _res, next) => {
     if (req.url === '/claude' || req.url === '/claude/') {
       req.url = '/claude/index.html';
+    } else if (req.url === '/alt' || req.url === '/alt/') {
+      req.url = '/alt/index.html';
     }
     next();
   };
 
   return {
-    name: 'claude-route-rewrite',
+    name: 'subsite-route-rewrite',
     configureServer(server) {
-      server.middlewares.use(rewriteClaude);
+      server.middlewares.use(rewriteSubSites);
     },
     configurePreviewServer(server) {
-      server.middlewares.use(rewriteClaude);
+      server.middlewares.use(rewriteSubSites);
     },
   };
 }
 
 export default defineConfig({
-  plugins: [react(), claudeRoutePlugin()],
+  plugins: [react(), subSiteRoutesPlugin()],
 })
