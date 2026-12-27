@@ -1,62 +1,70 @@
 import { useEffect, useState } from "react";
-import { ArrowUpRight, Minus, Plus, Send, CheckCircle2, Loader2 } from "lucide-react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  CheckCircle2,
+  Loader2,
+  Send,
+  X,
+} from "lucide-react";
 import { AGENCY, HUBS, SERVICES } from "./data.js";
 
-function LiveClock({ tz, zone }) {
-  const [now, setNow] = useState(() => new Date());
+const CATEGORIES = [
+  "All",
+  "Engineering & Web",
+  "Performance Media",
+  "Search & Organic",
+  "Social & Community",
+  "Brand & Creative",
+  "Video & AI",
+];
 
+function ClockPill({ tz, zone }) {
+  const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 15000);
     return () => clearInterval(id);
   }, []);
-
-  const formatted = new Intl.DateTimeFormat("en-GB", {
+  const time = new Intl.DateTimeFormat("en-GB", {
     hour: "2-digit",
     minute: "2-digit",
     timeZone: tz,
   }).format(now);
-
   return (
-    <span className="hub-clock">
-      {formatted} {zone}
+    <span
+      style={{
+        fontFamily: "var(--font-mono)",
+        fontSize: "0.78rem",
+        color: "#38bdf8",
+      }}
+    >
+      {time} {zone}
     </span>
   );
 }
 
 export default function App() {
-  const [openIndex, setOpenIndex] = useState(0);
+  const [category, setCategory] = useState("All");
+  const [drawerService, setDrawerService] = useState(null);
+  const [step, setStep] = useState(1);
   const [selectedServices, setSelectedServices] = useState([
     "Website Development",
   ]);
+  const [region, setRegion] = useState("Dubai, UAE");
+  const [budget, setBudget] = useState("AED 10,000 – 25,000");
   const [form, setForm] = useState({
     name: "",
     email: "",
     phone: "",
     company: "",
-    region: "Dubai, UAE",
-    budget: "AED 10,000 – 25,000",
     message: "",
   });
   const [status, setStatus] = useState("idle");
-  const [errorMsg, setErrorMsg] = useState("");
 
-  useEffect(() => {
-    const els = document.querySelectorAll(".alt-reveal");
-    if (!els.length) return undefined;
-    const obs = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("visible");
-            obs.unobserve(entry.target);
-          }
-        });
-      },
-      { threshold: 0.1 }
-    );
-    els.forEach((el) => obs.observe(el));
-    return () => obs.disconnect();
-  }, []);
+  const filtered =
+    category === "All"
+      ? SERVICES
+      : SERVICES.filter((s) => s.category === category);
 
   const toggleService = (title) => {
     setSelectedServices((prev) =>
@@ -64,27 +72,16 @@ export default function App() {
     );
   };
 
-  const requestServiceQuote = (title) => {
+  const addServiceAndJump = (title) => {
     setSelectedServices((prev) => (prev.includes(title) ? prev : [...prev, title]));
+    setDrawerService(null);
+    setStep(1);
     document.getElementById("quote")?.scrollIntoView({ behavior: "smooth" });
   };
 
-  const mailtoHref = `mailto:${AGENCY.email}?subject=${encodeURIComponent(
-    `SONTIX Inquiry — ${form.company || form.name || "New Project"}`
-  )}&body=${encodeURIComponent(
-    `Name: ${form.name}\nEmail: ${form.email}\nPhone: ${form.phone}\nCompany: ${form.company}\nRegion: ${form.region}\nBudget: ${form.budget}\nServices: ${selectedServices.join(", ")}\n\n${form.message}`
-  )}`;
-
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (selectedServices.length === 0) {
-      setStatus("error");
-      setErrorMsg("Please select at least one service.");
-      return;
-    }
     setStatus("sending");
-    setErrorMsg("");
-
     try {
       const res = await fetch(`https://formsubmit.co/ajax/${AGENCY.email}`, {
         method: "POST",
@@ -93,9 +90,11 @@ export default function App() {
           Accept: "application/json",
         },
         body: JSON.stringify({
-          _subject: `SONTIX Editorial Quote — ${form.name} (${form.region})`,
+          _subject: `SONTIX Bento Quote — ${form.name} (${region})`,
           _template: "table",
           ...form,
+          region,
+          budget,
           services: selectedServices.join(", "),
         }),
       });
@@ -103,203 +102,206 @@ export default function App() {
       setStatus("success");
     } catch {
       setStatus("error");
-      setErrorMsg("Mail relay unreachable. Use the direct email button below.");
     }
   };
 
-  const ticker = [...SERVICES, ...SERVICES];
+  const mailtoHref = `mailto:${AGENCY.email}?subject=${encodeURIComponent(
+    `Quote Request — ${form.company || form.name || "New Client"}`
+  )}&body=${encodeURIComponent(
+    `Name: ${form.name}\nEmail: ${form.email}\nPhone: ${form.phone}\nRegion: ${region}\nBudget: ${budget}\nServices: ${selectedServices.join(", ")}\n\n${form.message}`
+  )}`;
 
   return (
     <>
-      <header className="alt-header">
-        <div className="wrap alt-header-inner">
-          <a href="#top" className="alt-brand">
+      <div className="bento-nav-wrap">
+        <header className="bento-nav">
+          <a href="#top" className="bento-brand">
             <img
               src={`${import.meta.env.BASE_URL}logo.png`}
               alt=""
-              width="44"
-              height="21"
+              width="38"
+              height="18"
             />
-            <span className="alt-brand-text">
-              <span className="alt-brand-title">{AGENCY.name}</span>
-              <span className="alt-brand-sub">{AGENCY.sub}</span>
-            </span>
+            <span>SONTIX</span>
           </a>
 
-          <nav className="alt-nav" aria-label="Primary">
-            <a href="#disciplines">Disciplines</a>
-            <a href="#hubs">Studios</a>
-            <a href="#quote">Concierge Quote</a>
+          <nav className="bento-links" aria-label="Primary">
+            <a href="#bento">Capabilities</a>
+            <a href="#hubs">Dubai &amp; Kerala</a>
+            <a href="#quote">Quote Wizard</a>
           </nav>
 
-          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-            <span className="coords-pill">DXB 25.20°N • COK 9.93°N</span>
-            <a href="#quote" className="alt-btn alt-btn-gold alt-btn-sm">
-              Book Consultation <ArrowUpRight size={14} />
-            </a>
-          </div>
-        </div>
-      </header>
+          <a href="#quote" className="bento-btn bento-btn-primary bento-btn-sm">
+            Start Brief <ArrowUpRight size={15} />
+          </a>
+        </header>
+      </div>
 
       <main>
-        <section id="top" className="alt-hero">
-          <div className="alt-hero-bg" aria-hidden="true">
-            <img
-              src={`${import.meta.env.BASE_URL}images/hero-dubai.jpg`}
-              alt=""
-            />
-            <div className="alt-hero-scrim" />
-          </div>
-
-          <div className="wrap alt-hero-content">
-            <div className="editorial-kicker">
-              <span className="kicker-dot" />
-              <span>Dubai, UAE &amp; Kerala, India — Est. 2026</span>
-            </div>
-
-            <h1 className="editorial-h1">
-              Where Strategy Meets <em>Digital Craft.</em>
-            </h1>
-
-            <div className="alt-hero-bottom">
-              <p className="alt-hero-desc">
-                SONTIX Digital Connect is a boutique digital marketing, web
-                engineering, and AI creative studio serving visionary brands
-                between Dubai and Kerala.
+        <section id="top" className="bento-hero">
+          <div className="wrap bento-hero-grid">
+            <div>
+              <div className="bento-pill">
+                <span>DUBAI, UAE &amp; KERALA, INDIA</span>
+              </div>
+              <h1 className="bento-h1">
+                Growth Engineering for <span>Modern Brands.</span>
+              </h1>
+              <p className="bento-lead">
+                We combine high-speed web development, Google &amp; Meta paid
+                acquisition, technical SEO, and AI video creation into one
+                agile studio across Dubai and Kerala.
               </p>
               <div style={{ display: "flex", flexWrap: "wrap", gap: "12px" }}>
-                <a href="#quote" className="alt-btn alt-btn-gold">
-                  Request a Proposal <ArrowUpRight size={16} />
+                <a href="#quote" className="bento-btn bento-btn-primary">
+                  Build Your Quote <ArrowRight size={16} />
                 </a>
-                <a href="#disciplines" className="alt-btn alt-btn-outline">
-                  View 10 Disciplines
+                <a href="#bento" className="bento-btn bento-btn-ghost">
+                  Explore 10 Services
                 </a>
+              </div>
+            </div>
+
+            <div className="hero-mosaic">
+              <div className="mosaic-photo">
+                <img
+                  src={`${import.meta.env.BASE_URL}images/hero-dubai.jpg`}
+                  alt="Dubai Skyline"
+                />
+              </div>
+              <div className="mosaic-tile dark">
+                <div className="mosaic-val">10</div>
+                <div className="mosaic-lbl">Integrated Digital Services</div>
+              </div>
+              <div className="mosaic-tile">
+                <div className="mosaic-val" style={{ color: "var(--cobalt)" }}>
+                  2 Hubs
+                </div>
+                <div className="mosaic-lbl">Dubai Strategy • Kerala Tech</div>
               </div>
             </div>
           </div>
         </section>
 
-        <div className="alt-marquee" aria-label="Agency Disciplines">
-          <div className="alt-marquee-track">
-            {ticker.map((item, i) => (
-              <span key={`${item.num}-${i}`} className="alt-marquee-item">
-                <span>{item.title}</span>
-                <span className="sep">✦</span>
-              </span>
-            ))}
-          </div>
-        </div>
-
-        <section id="disciplines" className="alt-section">
+        <section id="bento" className="section-pad">
           <div className="wrap">
-            <div className="alt-reveal">
-              <div className="editorial-kicker">
-                <span className="kicker-dot" />
-                <span>01 — Capabilities Index</span>
-              </div>
-              <h2 className="editorial-h2">Ten Disciplines, Executed In-House.</h2>
-              <p className="section-sub">
-                Expand any discipline below to inspect every deliverable and add
-                it directly to your project brief.
-              </p>
+            <h2 className="section-h2">Interactive Capabilities Bento</h2>
+            <p style={{ color: "var(--muted)", maxWidth: "560px" }}>
+              Filter by discipline or click any tile to slide open its full
+              deliverables drawer.
+            </p>
+
+            <div className="filter-bar">
+              {CATEGORIES.map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  className={`filter-btn ${category === cat ? "active" : ""}`}
+                  onClick={() => setCategory(cat)}
+                >
+                  {cat}
+                </button>
+              ))}
             </div>
 
-            <div className="accordion-list">
-              {SERVICES.map((srv, idx) => {
-                const isOpen = openIndex === idx;
-                return (
+            <div className="services-bento">
+              {filtered.map((srv, idx) => (
+                <article
+                  key={srv.num}
+                  className={`srv-tile ${
+                    category === "All" && idx === 0 ? "featured" : ""
+                  }`}
+                >
+                  <div>
+                    <div className="srv-badge">
+                      {srv.num} • {srv.category}
+                    </div>
+                    <h3 className="srv-title">{srv.title}</h3>
+                    <p className="srv-desc">{srv.summary}</p>
+                  </div>
+
                   <div
-                    key={srv.num}
-                    className={`accordion-item ${isOpen ? "open" : ""}`}
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      paddingTop: "14px",
+                      borderTop: "1px solid var(--line)",
+                    }}
                   >
+                    <span
+                      style={{
+                        fontFamily: "var(--font-mono)",
+                        fontSize: "0.75rem",
+                        color: "var(--muted)",
+                      }}
+                    >
+                      {srv.deliverables.length} Deliverables
+                    </span>
                     <button
                       type="button"
-                      className="accordion-trigger"
-                      aria-expanded={isOpen}
-                      onClick={() => setOpenIndex(isOpen ? -1 : idx)}
+                      onClick={() => setDrawerService(srv)}
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "5px",
+                        fontSize: "0.84rem",
+                        fontWeight: 700,
+                        color: "var(--cobalt)",
+                      }}
                     >
-                      <span className="acc-num">{srv.num}</span>
-                      <span className="acc-title">{srv.title}</span>
-                      <span className="acc-cat">{srv.category}</span>
-                      <span>
-                        {isOpen ? (
-                          <Minus size={18} color="var(--gold)" />
-                        ) : (
-                          <Plus size={18} color="var(--taupe)" />
-                        )}
-                      </span>
+                      Inspect <ArrowUpRight size={15} />
                     </button>
-
-                    {isOpen && (
-                      <div className="acc-body">
-                        <p style={{ color: "var(--taupe)", maxWidth: "680px" }}>
-                          {srv.summary}
-                        </p>
-                        <div className="acc-deliverables">
-                          {srv.deliverables.map((d) => (
-                            <div key={d} className="acc-pill">
-                              {d}
-                            </div>
-                          ))}
-                        </div>
-                        <button
-                          type="button"
-                          className="alt-btn alt-btn-gold alt-btn-sm"
-                          onClick={() => requestServiceQuote(srv.title)}
-                        >
-                          Add {srv.title} to Quote <ArrowUpRight size={14} />
-                        </button>
-                      </div>
-                    )}
                   </div>
-                );
-              })}
+                </article>
+              ))}
             </div>
           </div>
         </section>
 
-        <section id="hubs" className="alt-section">
+        <section id="hubs" className="navy-band">
           <div className="wrap">
-            <div className="alt-reveal">
-              <div className="editorial-kicker">
-                <span className="kicker-dot" />
-                <span>02 — Dual Studio Presence</span>
-              </div>
-              <h2 className="editorial-h2">Two Time Zones. One Seamless Team.</h2>
-              <p className="section-sub">
-                Strategy and client growth anchored in Dubai; engineering,
-                visual design, and AI production crafted in Kerala.
-              </p>
-            </div>
+            <h2 className="section-h2" style={{ color: "#ffffff" }}>
+              Two Studios. Continuous Delivery.
+            </h2>
+            <p style={{ color: "#94a3b8", maxWidth: "560px" }}>
+              Operating seamlessly across Gulf Standard Time and Indian Standard
+              Time.
+            </p>
 
-            <div className="hubs-grid">
+            <div className="hubs-split">
               {HUBS.map((hub) => (
-                <article key={hub.city} className="hub-card alt-reveal">
-                  <div className="hub-img-wrap">
-                    <img
-                      src={`${import.meta.env.BASE_URL}${hub.image}`}
-                      alt={hub.city}
-                      loading="lazy"
-                    />
-                  </div>
-                  <div className="hub-content">
-                    <div className="hub-top">
-                      <h3 className="editorial-h2" style={{ fontSize: "2.1rem", marginBottom: 0 }}>
+                <article key={hub.city} className="hub-tile">
+                  <img
+                    src={`${import.meta.env.BASE_URL}${hub.image}`}
+                    alt={hub.city}
+                    loading="lazy"
+                  />
+                  <div className="hub-tile-body">
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        marginBottom: "8px",
+                      }}
+                    >
+                      <h3 style={{ fontSize: "1.35rem", fontWeight: 700 }}>
                         {hub.city}
                       </h3>
-                      <LiveClock tz={hub.tz} zone={hub.zone} />
+                      <ClockPill tz={hub.tz} zone={hub.zone} />
                     </div>
                     <div
                       style={{
-                        fontFamily: "var(--font-mono)",
-                        fontSize: "0.74rem",
-                        color: "var(--taupe)",
-                        marginBottom: "14px",
+                        fontSize: "0.85rem",
+                        fontWeight: 600,
+                        color: "#e2e8f0",
+                        marginBottom: "8px",
                       }}
                     >
-                      {hub.coords} — {hub.role}
+                      {hub.role}
                     </div>
-                    <p style={{ color: "var(--taupe)", fontSize: "0.95rem" }}>
+                    <p style={{ color: "#94a3b8", fontSize: "0.9rem" }}>
                       {hub.text}
                     </p>
                   </div>
@@ -309,137 +311,99 @@ export default function App() {
           </div>
         </section>
 
-        <section id="quote" className="alt-section" style={{ borderBottom: "none" }}>
-          <div className="wrap concierge-grid">
-            <div className="alt-reveal">
-              <div className="editorial-kicker">
-                <span className="kicker-dot" />
-                <span>03 — Project Concierge</span>
-              </div>
-              <h2 className="editorial-h2">
-                Commission Your Next Digital Chapter.
-              </h2>
-              <p className="section-sub" style={{ marginBottom: "28px" }}>
-                Select your required disciplines and share your goals. Every
-                brief is routed directly to{" "}
-                <a
-                  href={`mailto:${AGENCY.email}`}
-                  style={{ color: "var(--gold)", textDecoration: "underline" }}
-                >
-                  {AGENCY.email}
-                </a>
-                .
+        <section id="quote" className="section-pad">
+          <div className="wrap wizard-grid">
+            <div>
+              <div className="bento-pill">2-STEP QUOTE WIZARD</div>
+              <h2 className="section-h2">Ready to Launch?</h2>
+              <p style={{ color: "var(--muted)", marginBottom: "20px" }}>
+                Configure your scope in 30 seconds. Your brief goes straight to{" "}
+                <strong style={{ color: "var(--ink)" }}>{AGENCY.email}</strong>.
               </p>
-              <div
+              <a
+                href={`mailto:${AGENCY.email}`}
                 style={{
-                  fontFamily: "var(--font-mono)",
-                  fontSize: "0.8rem",
-                  color: "var(--taupe)",
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: "8px",
+                  fontWeight: 700,
+                  color: "var(--cobalt)",
+                  fontSize: "0.95rem",
                 }}
               >
-                <span>UAE: Dubai Strategy &amp; Paid Media</span>
-                <span>INDIA: Kerala Engineering &amp; AI Studio</span>
-                <span>RESPONSE: Within 24 Business Hours</span>
-              </div>
+                {AGENCY.email}
+              </a>
             </div>
 
-            <div className="concierge-card alt-reveal">
+            <div className="wizard-card">
               {status === "success" ? (
-                <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-                  <CheckCircle2 size={36} color="var(--gold)" />
-                  <h3 className="editorial-h2" style={{ fontSize: "2rem" }}>
-                    Brief Dispatched to {AGENCY.email}
+                <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+                  <CheckCircle2 size={38} color="var(--mint)" />
+                  <h3 style={{ fontSize: "1.45rem", fontWeight: 800 }}>
+                    Quote Sent to {AGENCY.email}
                   </h3>
-                  <p style={{ color: "var(--taupe)" }}>
-                    Thank you, {form.name}. We have received your inquiry for{" "}
-                    {selectedServices.join(", ")} and will reply shortly.
+                  <p style={{ color: "var(--muted)" }}>
+                    Thanks, {form.name}. We received your brief for{" "}
+                    {selectedServices.join(", ")} ({region}) and will respond
+                    within 24 hours.
                   </p>
                   <button
                     type="button"
-                    className="alt-btn alt-btn-outline alt-btn-sm"
+                    className="bento-btn bento-btn-ghost bento-btn-sm"
                     style={{ alignSelf: "flex-start" }}
-                    onClick={() => setStatus("idle")}
+                    onClick={() => {
+                      setStatus("idle");
+                      setStep(1);
+                    }}
                   >
-                    Submit Another Brief
+                    Start New Quote
                   </button>
                 </div>
-              ) : (
-                <form onSubmit={handleSubmit}>
+              ) : step === 1 ? (
+                <div>
                   <div
                     style={{
                       fontFamily: "var(--font-mono)",
-                      fontSize: "0.75rem",
-                      color: "var(--gold)",
-                      textTransform: "uppercase",
+                      fontSize: "0.74rem",
+                      color: "var(--cobalt)",
                     }}
                   >
-                    Select Disciplines ({selectedServices.length})
+                    STEP 1 OF 2 — SCOPE &amp; MARKET
                   </div>
-                  <div className="alt-chip-grid">
-                    {SERVICES.map((s) => {
-                      const active = selectedServices.includes(s.title);
-                      return (
-                        <button
-                          key={s.num}
-                          type="button"
-                          className={`alt-chip ${active ? "selected" : ""}`}
-                          onClick={() => toggleService(s.title)}
-                        >
-                          {s.title}
-                        </button>
-                      );
-                    })}
+                  <div className="wiz-chips">
+                    {SERVICES.map((s) => (
+                      <button
+                        key={s.num}
+                        type="button"
+                        className={`wiz-chip ${
+                          selectedServices.includes(s.title) ? "active" : ""
+                        }`}
+                        onClick={() => toggleService(s.title)}
+                      >
+                        {s.title}
+                      </button>
+                    ))}
                   </div>
 
-                  <div className="alt-form-grid">
-                    <input
-                      className="alt-input"
-                      type="text"
-                      required
-                      placeholder="Full Name *"
-                      value={form.name}
-                      onChange={(e) => setForm({ ...form, name: e.target.value })}
-                    />
-                    <input
-                      className="alt-input"
-                      type="email"
-                      required
-                      placeholder="Work Email *"
-                      value={form.email}
-                      onChange={(e) => setForm({ ...form, email: e.target.value })}
-                    />
-                    <input
-                      className="alt-input"
-                      type="tel"
-                      required
-                      placeholder="Phone / WhatsApp *"
-                      value={form.phone}
-                      onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                    />
-                    <input
-                      className="alt-input"
-                      type="text"
-                      placeholder="Company / Brand"
-                      value={form.company}
-                      onChange={(e) => setForm({ ...form, company: e.target.value })}
-                    />
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "1fr 1fr",
+                      gap: "12px",
+                      marginBottom: "22px",
+                    }}
+                  >
                     <select
-                      className="alt-select"
-                      value={form.region}
-                      onChange={(e) => setForm({ ...form, region: e.target.value })}
+                      className="wiz-select"
+                      value={region}
+                      onChange={(e) => setRegion(e.target.value)}
                     >
                       <option value="Dubai, UAE">Dubai, UAE</option>
                       <option value="Kerala, India">Kerala, India</option>
                       <option value="Both UAE & Kerala">Both UAE &amp; Kerala</option>
-                      <option value="International">International</option>
                     </select>
+
                     <select
-                      className="alt-select"
-                      value={form.budget}
-                      onChange={(e) => setForm({ ...form, budget: e.target.value })}
+                      className="wiz-select"
+                      value={budget}
+                      onChange={(e) => setBudget(e.target.value)}
                     >
                       <option value="AED 5,000 – 10,000">AED 5,000 – 10,000</option>
                       <option value="AED 10,000 – 25,000">AED 10,000 – 25,000</option>
@@ -448,47 +412,117 @@ export default function App() {
                     </select>
                   </div>
 
+                  <button
+                    type="button"
+                    className="bento-btn bento-btn-primary"
+                    style={{ width: "100%" }}
+                    onClick={() => setStep(2)}
+                  >
+                    Continue to Contact Details <ArrowRight size={16} />
+                  </button>
+                </div>
+              ) : (
+                <form onSubmit={handleSubmit}>
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      marginBottom: "18px",
+                    }}
+                  >
+                    <span
+                      style={{
+                        fontFamily: "var(--font-mono)",
+                        fontSize: "0.74rem",
+                        color: "var(--cobalt)",
+                      }}
+                    >
+                      STEP 2 OF 2 — YOUR DETAILS
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setStep(1)}
+                      style={{ fontSize: "0.82rem", color: "var(--muted)" }}
+                    >
+                      ← Back
+                    </button>
+                  </div>
+
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "1fr 1fr",
+                      gap: "12px",
+                      marginBottom: "12px",
+                    }}
+                  >
+                    <input
+                      className="wiz-input"
+                      type="text"
+                      required
+                      placeholder="Full Name *"
+                      value={form.name}
+                      onChange={(e) => setForm({ ...form, name: e.target.value })}
+                    />
+                    <input
+                      className="wiz-input"
+                      type="email"
+                      required
+                      placeholder="Work Email *"
+                      value={form.email}
+                      onChange={(e) => setForm({ ...form, email: e.target.value })}
+                    />
+                    <input
+                      className="wiz-input"
+                      type="tel"
+                      required
+                      placeholder="Phone / WhatsApp *"
+                      value={form.phone}
+                      onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                    />
+                    <input
+                      className="wiz-input"
+                      type="text"
+                      placeholder="Company Name"
+                      value={form.company}
+                      onChange={(e) =>
+                        setForm({ ...form, company: e.target.value })
+                      }
+                    />
+                  </div>
+
                   <textarea
-                    className="alt-textarea"
-                    rows={4}
+                    className="wiz-textarea"
+                    rows={3}
                     required
-                    placeholder="Project scope, timeline & goals *"
-                    style={{ marginBottom: "18px" }}
+                    placeholder="Briefly describe your goals *"
+                    style={{ marginBottom: "16px" }}
                     value={form.message}
                     onChange={(e) => setForm({ ...form, message: e.target.value })}
                   />
 
                   {status === "error" && (
-                    <div
-                      style={{
-                        marginBottom: "16px",
-                        fontSize: "0.85rem",
-                        color: "var(--gold)",
-                        display: "flex",
-                        flexDirection: "column",
-                        gap: "8px",
-                      }}
-                    >
-                      <span>{errorMsg}</span>
-                      <a href={mailtoHref} className="alt-btn alt-btn-outline alt-btn-sm" style={{ alignSelf: "flex-start" }}>
-                        Open Email App
+                    <div style={{ marginBottom: "14px", fontSize: "0.84rem" }}>
+                      <a href={mailtoHref} style={{ color: "var(--cobalt)", fontWeight: 700 }}>
+                        Open pre-filled email to {AGENCY.email} →
                       </a>
                     </div>
                   )}
 
                   <button
                     type="submit"
-                    className="alt-btn alt-btn-gold"
+                    className="bento-btn bento-btn-primary"
                     style={{ width: "100%" }}
                     disabled={status === "sending"}
                   >
                     {status === "sending" ? (
                       <>
-                        <Loader2 size={16} /> Dispatching Brief...
+                        <Loader2 size={16} /> Sending...
                       </>
                     ) : (
                       <>
-                        Send Proposal Request <Send size={15} />
+                        Submit Quote Request <Send size={15} />
                       </>
                     )}
                   </button>
@@ -499,16 +533,76 @@ export default function App() {
         </section>
       </main>
 
-      <footer className="alt-footer">
-        <div className="wrap alt-footer-inner">
-          <span>
-            © 2026 {AGENCY.name} {AGENCY.sub}. Dubai, UAE &amp; Kerala, India.
-          </span>
-          <a href={`mailto:${AGENCY.email}`} style={{ color: "var(--gold)" }}>
-            {AGENCY.email}
-          </a>
-        </div>
+      <footer className="bento-footer">
+        © 2026 SONTIX Digital Connect • Dubai, UAE &amp; Kerala, India •{" "}
+        <a href={`mailto:${AGENCY.email}`} style={{ color: "var(--cobalt)" }}>
+          {AGENCY.email}
+        </a>
       </footer>
+
+      {drawerService && (
+        <div className="drawer-backdrop" onClick={() => setDrawerService(null)}>
+          <aside className="drawer-panel" onClick={(e) => e.stopPropagation()}>
+            <div>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  marginBottom: "18px",
+                }}
+              >
+                <span className="srv-badge">
+                  {drawerService.num} • {drawerService.category}
+                </span>
+                <button
+                  type="button"
+                  aria-label="Close drawer"
+                  onClick={() => setDrawerService(null)}
+                >
+                  <X size={20} />
+                </button>
+              </div>
+              <h3 style={{ fontSize: "1.6rem", fontWeight: 800, marginBottom: "10px" }}>
+                {drawerService.title}
+              </h3>
+              <p style={{ color: "var(--muted)", marginBottom: "22px" }}>
+                {drawerService.summary}
+              </p>
+
+              <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+                {drawerService.deliverables.map((d) => (
+                  <div
+                    key={d}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "10px",
+                      padding: "10px 12px",
+                      borderRadius: "10px",
+                      background: "var(--canvas)",
+                      fontSize: "0.88rem",
+                      fontWeight: 500,
+                    }}
+                  >
+                    <CheckCircle2 size={16} color="var(--cobalt)" />
+                    <span>{d}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              className="bento-btn bento-btn-primary"
+              style={{ width: "100%" }}
+              onClick={() => addServiceAndJump(drawerService.title)}
+            >
+              Add to Quote Wizard <ArrowRight size={16} />
+            </button>
+          </aside>
+        </div>
+      )}
     </>
   );
 }
