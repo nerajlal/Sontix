@@ -7,6 +7,8 @@ function subSiteRoutesPlugin() {
       req.url = '/claude/index.html';
     } else if (req.url === '/alt' || req.url === '/alt/') {
       req.url = '/alt/index.html';
+    } else if (req.url === '/plana' || req.url === '/plana/') {
+      req.url = '/plana/index.html';
     }
     next();
   };

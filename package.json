@@ -7,7 +7,8 @@
     "dev": "vite",
     "build:claude": "vite build --config sontix-website-claude/vite.config.js",
     "build:alt": "vite build --config sontix-website-alt/vite.config.js",
-    "build": "npm run build:claude && npm run build:alt && vite build",
+    "build:plana": "vite build --config sontix-website-plana/vite.config.js",
+    "build": "npm run build:claude && npm run build:alt && npm run build:plana && vite build",
     "preview": "vite preview"
   },
   "dependencies": {
