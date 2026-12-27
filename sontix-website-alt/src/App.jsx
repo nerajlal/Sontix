@@ -35,7 +35,7 @@ function ClockPill({ tz, zone }) {
       style={{
         fontFamily: "var(--font-mono)",
         fontSize: "0.78rem",
-        color: "#38bdf8",
+        color: "#ff5c5c",
       }}
     >
       {time} {zone}
